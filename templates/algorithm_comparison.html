@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithm Comparison - E-Commerce Recommendation System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .metric-card {
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+        .content-based-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .collaborative-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .winner-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #ffd700;
+            color: #333;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid #fff;
+        }
+        .metric-explanation {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    {% include 'navbar.html' %}
+
+    <div class="container mt-4">
+        <div class="text-center mb-5">
+            <h1><i class="fas fa-chart-line"></i> So sánh Content-Based vs Collaborative Filtering</h1>
+            <p class="lead text-muted">Phân tích hiệu quả 2 thuật toán recommendation chính</p>
+        </div>
+
+        <!-- Metrics Explanation Section -->
+        <div class="card mb-5">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-info-circle"></i> Giải thích Metrics đánh giá</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="metric-explanation">
+                            <h6><i class="fas fa-bullseye text-primary"></i> Coverage (Độ phủ sóng)</h6>
+                            <p><strong>Định nghĩa:</strong> Tỷ lệ % sản phẩm mà hệ thống có thể recommend</p>
+                            <p><strong>Ý nghĩa:</strong> Coverage cao = Có thể gợi ý nhiều sản phẩm khác nhau, giải quyết cold start tốt</p>
+                        </div>
+
+                        <div class="metric-explanation">
+                            <h6><i class="fas fa-check-circle text-success"></i> Precision (Độ chính xác)</h6>
+                            <p><strong>Định nghĩa:</strong> Tỷ lệ sản phẩm được gợi ý mà user thực sự thích</p>
+                            <p><strong>Ý nghĩa:</strong> Precision cao = Ít gợi ý sai, chất lượng recommendation tốt</p>
+                        </div>
+
+                        <div class="metric-explanation">
+                            <h6><i class="fas fa-sync text-warning"></i> Recall (Độ bao phủ)</h6>
+                            <p><strong>Định nghĩa:</strong> Tỷ lệ sản phẩm user thích mà hệ thống gợi ý được</p>
+                            <p><strong>Ý nghĩa:</strong> Recall cao = Tìm được nhiều sản phẩm user có thể thích</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="metric-explanation">
+                            <h6><i class="fas fa-chart-bar text-danger"></i> RMSE & MAE</h6>
+                            <p><strong>Định nghĩa:</strong> Đo lường sai số dự đoán rating</p>
+                            <p><strong>Ý nghĩa:</strong> Giá trị thấp = Dự đoán rating chính xác hơn</p>
+                        </div>
+
+                        <div class="metric-explanation">
+                            <h6><i class="fas fa-palette text-info"></i> Diversity (Độ đa dạng)</h6>
+                            <p><strong>Định nghĩa:</strong> Mức độ khác biệt giữa các sản phẩm được gợi ý</p>
+                            <p><strong>Ý nghĩa:</strong> Diversity cao = Gợi ý đa dạng, không bị lặp lại</p>
+                        </div>
+
+                        <div class="alert alert-light">
+                            <strong>🎯 Mục tiêu:</strong> Tìm thuật toán có <span class="text-success">Coverage cao</span>,
+                            <span class="text-primary">Precision tốt</span>, và <span class="text-info">Diversity cân bằng</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if comparison_data %}
+        <!-- Main Comparison Cards -->
+        <div class="row mb-5">
+            <div class="col-md-6">
+                <div class="metric-card content-based-card position-relative">
+                    {% if comparison_data.winner_analysis.coverage == 'Content-Based' %}
+                    <div class="winner-badge">🥇</div>
+                    {% endif %}
+                    <h4><i class="fas fa-tags"></i> Content-Based Filtering</h4>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <div class="metric-value h3">{{ "%.1f"|format(comparison_data.content_based.coverage * 100) }}%</div>
+                            <small>Coverage</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="metric-value h3">{{ "%.1f"|format(comparison_data.content_based.diversity * 100) }}%</div>
+                            <small>Diversity</small>
+                        </div>
+                    </div>
+                    <hr class="bg-light">
+                    <p><i class="fas fa-star"></i> Similarity Score: {{ "%.3f"|format(comparison_data.content_based.avg_similarity_score) }}</p>
+                    <p><i class="fas fa-check"></i> Est. Precision: {{ "%.1f"|format(comparison_data.content_based.estimated_precision * 100) }}%</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="metric-card collaborative-card position-relative">
+                    {% if comparison_data.winner_analysis.precision == 'Collaborative' %}
+                    <div class="winner-badge">🥇</div>
+                    {% endif %}
+                    <h4><i class="fas fa-users"></i> Collaborative Filtering</h4>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <div class="metric-value h3">{{ "%.1f"|format(comparison_data.collaborative_filtering.precision * 100) }}%</div>
+                            <small>Precision</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="metric-value h3">{{ "%.1f"|format(comparison_data.collaborative_filtering.recall * 100) }}%</div>
+                            <small>Recall</small>
+                        </div>
+                    </div>
+                    <hr class="bg-light">
+                    <p><i class="fas fa-chart-line"></i> RMSE: {{ "%.3f"|format(comparison_data.collaborative_filtering.rmse) }}</p>
+                    <p><i class="fas fa-chart-bar"></i> MAE: {{ "%.3f"|format(comparison_data.collaborative_filtering.mae) }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Comparison Table -->
+        <div class="card mb-5">
+            <div class="card-header">
+                <h5><i class="fas fa-table"></i> Bảng so sánh chi tiết</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Metric</th>
+                                <th>Content-Based Filtering</th>
+                                <th>Collaborative Filtering</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Coverage (Độ phủ sóng)</strong></td>
+                                <td>
+                                    <span class="badge bg-primary fs-6">{{ "%.1f"|format(comparison_data.content_based.coverage * 100) }}%</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info fs-6">{{ "%.1f"|format(comparison_data.collaborative_filtering.coverage * 100) }}%</span>
+                                </td>
+                                <td>
+                                    {% if comparison_data.winner_analysis.coverage == 'Content-Based' %}
+                                    <span class="text-primary"><i class="fas fa-crown"></i> Content-Based</span>
+                                    {% else %}
+                                    <span class="text-success"><i class="fas fa-crown"></i> Collaborative</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Precision (Độ chính xác)</strong></td>
+                                <td>
+                                    <span class="badge bg-secondary fs-6">{{ "%.1f"|format(comparison_data.content_based.estimated_precision * 100) }}%</span>
+                                    <small class="text-muted">(ước lượng)</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success fs-6">{{ "%.1f"|format(comparison_data.collaborative_filtering.precision * 100) }}%</span>
+                                </td>
+                                <td>
+                                    <span class="text-success"><i class="fas fa-crown"></i> Collaborative</span>
+                                    <small class="text-muted d-block">Có thể đo chính xác hơn</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Diversity (Độ đa dạng)</strong></td>
+                                <td>
+                                    <span class="badge bg-primary fs-6">{{ "%.1f"|format(comparison_data.content_based.diversity * 100) }}%</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info fs-6">{{ "%.1f"|format(comparison_data.collaborative_filtering.diversity * 100) }}%</span>
+                                </td>
+                                <td>
+                                    {% if comparison_data.winner_analysis.diversity == 'Content-Based' %}
+                                    <span class="text-primary"><i class="fas fa-crown"></i> Content-Based</span>
+                                    {% else %}
+                                    <span class="text-success"><i class="fas fa-crown"></i> Collaborative</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Recall (Độ bao phủ)</strong></td>
+                                <td>
+                                    <span class="text-muted">N/A</span>
+                                    <small class="text-muted d-block">Khó đo với content-based</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success fs-6">{{ "%.1f"|format(comparison_data.collaborative_filtering.recall * 100) }}%</span>
+                                </td>
+                                <td>
+                                    <span class="text-success"><i class="fas fa-crown"></i> Collaborative</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Rating Prediction</strong></td>
+                                <td>
+                                    <span class="text-muted">N/A</span>
+                                    <small class="text-muted d-block">Không dự đoán rating</small>
+                                </td>
+                                <td>
+                                    <div>
+                                        RMSE: <span class="badge bg-warning text-dark">{{ "%.3f"|format(comparison_data.collaborative_filtering.rmse) }}</span><br>
+                                        MAE: <span class="badge bg-warning text-dark">{{ "%.3f"|format(comparison_data.collaborative_filtering.mae) }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-success"><i class="fas fa-crown"></i> Collaborative</span>
+                                    <small class="text-muted d-block">Chỉ CF có thể dự đoán rating</small>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row mb-5">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6>So sánh Coverage vs Diversity</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="coverageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6>Precision vs Recall</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="precisionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Winner Analysis -->
+        <div class="card mb-5">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-trophy"></i> Kết luận & Khuyến nghị</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        {% set content_wins = comparison_data.winner_analysis.values() | list | select("equalto", "Content-Based") | list | length %}
+                        {% set cf_wins = comparison_data.winner_analysis.values() | list | select("equalto", "Collaborative") | list | length %}
+
+                        {% if content_wins > cf_wins %}
+                        <div class="alert alert-primary">
+                            <h6><i class="fas fa-crown"></i> RESULT: Content-Based Filtering</h6>
+                            <ul class="mb-0">
+                                <li><strong>Ưu điểm:</strong> Coverage cao ({{ "%.1f"|format(comparison_data.content_based.coverage * 100) }}%), Diversity tốt</li>
+                                <li><strong>Phù hợp:</strong> Sản phẩm mới, cold start problem, hệ thống không có nhiều user data</li>
+                                <li><strong>Khuyến nghị:</strong> Sử dụng làm thuật toán chính cho e-commerce startup</li>
+                            </ul>
+                        </div>
+                        {% elif cf_wins > content_wins %}
+                        <div class="alert alert-success">
+                            <h6><i class="fas fa-crown"></i> RESULT: Collaborative Filtering</h6>
+                            <ul class="mb-0">
+                                <li><strong>Ưu điểm:</strong> Precision cao ({{ "%.1f"|format(comparison_data.collaborative_filtering.precision * 100) }}%), có thể dự đoán rating</li>
+                                <li><strong>Phù hợp:</strong> User có lịch sử tương tác, personalization cao</li>
+                                <li><strong>Khuyến nghị:</strong> Sử dụng cho user đã có nhiều data</li>
+                            </ul>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-balance-scale"></i> KẾT QUẢ: Hòa - Cả hai có ưu nhược điểm</h6>
+                            <p><strong>Khuyến nghị:</strong> Sử dụng Hybrid Approach để tận dụng ưu điểm của cả hai</p>
+                        </div>
+                        {% endif %}
+
+                        <div class="mt-4">
+                            <h6>🛠️ Khuyến nghị triển khai:</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="alert alert-light">
+                                        <strong>Giai đoạn 1 (Khởi động):</strong><br>
+                                        → Sử dụng Content-Based làm chính<br>
+                                        → Thu thập user behavior data
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="alert alert-light">
+                                        <strong>Giai đoạn 2 (Phát triển):</strong><br>
+                                        → Kết hợp cả hai thuật toán<br>
+                                        → A/B test để tối ưu tỷ lệ
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h6>📊 Tổng kết điểm số</h6>
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body p-2">
+                                            <div class="h4 mb-0">{{ content_wins }}</div>
+                                            <small>Content-Based</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card bg-success text-white">
+                                        <div class="card-body p-2">
+                                            <div class="h4 mb-0">{{ cf_wins }}</div>
+                                            <small>Collaborative</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- No Data Available -->
+        <div class="text-center">
+            <i class="fas fa-chart-line fa-4x text-muted mb-4"></i>
+            <h4 class="text-muted">Chưa có dữ liệu so sánh</h4>
+            <p class="text-muted mb-4">Hãy chạy phân tích để xem kết quả so sánh chi tiết</p>
+            <a href="{{ url_for('run_comparison_analysis') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-play"></i> Chạy phân tích ngay
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Navigation -->
+        <div class="text-center mt-5">
+            <a href="{{ url_for('advanced_recommendations') }}" class="btn btn-outline-primary mx-2">
+                <i class="fas fa-search"></i> Thử nghiệm gợi ý
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary mx-2">
+                <i class="fas fa-home"></i> Trang chủ
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    {% if comparison_data %}
+    <script>
+        // Coverage vs Diversity Chart
+        const coverageCtx = document.getElementById('coverageChart').getContext('2d');
+        new Chart(coverageCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Coverage', 'Diversity'],
+                datasets: [{
+                    label: 'Content-Based',
+                    data: [
+                        {{ comparison_data.content_based.coverage }},
+                        {{ comparison_data.content_based.diversity }}
+                    ],
+                    backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 2
+                }, {
+                    label: 'Collaborative',
+                    data: [
+                        {{ comparison_data.collaborative_filtering.coverage }},
+                        {{ comparison_data.collaborative_filtering.diversity }}
+                    ],
+                    backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1
+                    }
+                }
+            }
+        });
+
+        // Precision vs Recall Chart
+        const precisionCtx = document.getElementById('precisionChart').getContext('2d');
+        new Chart(precisionCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Content-Based',
+                    data: [{
+                        x: {{ comparison_data.content_based.estimated_precision }},
+                        y: 0.5  // Mock recall for content-based
+                    }],
+                    backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                    pointRadius: 10
+                }, {
+                    label: 'Collaborative',
+                    data: [{
+                        x: {{ comparison_data.collaborative_filtering.precision }},
+                        y: {{ comparison_data.collaborative_filtering.recall }}
+                    }],
+                    backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                    pointRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Precision'
+                        },
+                        min: 0,
+                        max: 1
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Recall'
+                        },
+                        min: 0,
+                        max: 1
+                    }
+                }
+            }
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

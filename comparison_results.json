@@ -1,0 +1,28 @@
+{
+  "content_based": {
+    "coverage": 0.07163814180929096,
+    "diversity": 0.4616666666666668,
+    "avg_similarity_score": 0.7192018467235688,
+    "estimated_precision": 1.0,
+    "evaluated_products": 30,
+    "total_recommendations": 300
+  },
+  "collaborative_filtering": {
+    "coverage": 0.05941320293398533,
+    "precision": 0.8024691358024691,
+    "recall": 0.13476157567380787,
+    "rmse": 0.7508634938058906,
+    "mae": 0.5657995287489982,
+    "diversity": 0.7217741935483871,
+    "total_recommendations": 243,
+    "user_based_count": 200,
+    "item_based_count": 65
+  },
+  "winner_analysis": {
+    "coverage": "Content-Based",
+    "diversity": "Collaborative",
+    "precision": "Collaborative"
+  },
+  "timestamp": "2025-09-28T16:29:45.309344",
+  "evaluation_complete": true
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personalized Recommendations - E-Commerce</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">
+            <i class="fas fa-user-cog"></i> Personalized Recommendations
+        </h1>
+
+        <div class="alert alert-info">
+            <h5>Gợi ý cá nhân hóa dựa trên lịch sử của bạn:</h5>
+            <p>Đã xem: {{ viewed_count }} sản phẩm | Trong giỏ hàng: {{ cart_count }} sản phẩm</p>
+        </div>
+
+        {% if results %}
+            {% if 'content_based' in results and results['content_based'] %}
+            <h4><i class="fas fa-tags"></i> Content-Based Recommendations</h4>
+            <div class="row mb-4">
+                {% for item in results['content_based'] %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6>{{ truncate(item.Name, 30) }}</h6>
+                            <p>Brand: {{ item.Brand }}<br>
+                               Rating: {{ item.Rating }}/5</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if 'collaborative' in results and results['collaborative'] %}
+            <h4><i class="fas fa-users"></i> Collaborative Filtering</h4>
+            <div class="row">
+                {% for item in results['collaborative'] %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6>{{ truncate(item.Name, 30) }}</h6>
+                            <p>Brand: {{ item.Brand }}<br>
+                               Rating: {{ item.Rating }}/5</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="text-center">
+                <p>Chưa có đủ dữ liệu để tạo gợi ý cá nhân hóa.</p>
+                <p>Hãy xem thêm sản phẩm hoặc thêm vào giỏ hàng để nhận được gợi ý.</p>
+            </div>
+        {% endif %}
+
+        <div class="text-center mt-4">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">Về trang chủ</a>
+        </div>
+    </div>
+</body>
+</html>

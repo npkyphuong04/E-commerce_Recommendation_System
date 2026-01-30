@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Cart - Ecommerce Recommendation System</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .nav-link:hover {
+            color: orange !important;
+        }
+        .cart-item {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: white;
+        }
+        .cart-item-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+        }
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            margin: 0 5px;
+        }
+        .quantity-input {
+            width: 60px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin: 0 5px;
+        }
+        .cart-summary {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            position: sticky;
+            top: 20px;
+        }
+        .empty-cart {
+            text-align: center;
+            padding: 50px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i> {{ message }}
+                <button type="button" class="close" data-dismiss="alert">
+                    <span>&times;</span>
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<!-- Include Navbar -->
+{% include 'navbar.html' %}
+
+<!-- Cart Content -->
+<div class="container mt-4">
+    <h1 class="mb-4">
+        <i class="fas fa-shopping-cart"></i> My Cart
+        {% if cart_items %}
+            <small class="text-muted">({{ total_quantity }} items)</small>
+        {% endif %}
+    </h1>
+
+    {% if cart_items %}
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Cart Items -->
+            {% for item in cart_items %}
+            <div class="cart-item" id="cart-item-{{ loop.index0 }}">
+                <div class="row align-items-center">
+                    <div class="col-md-2">
+                        {% if item.ImageURL %}
+                            {% set first_image = item.ImageURL.split('|')[0].strip() %}
+                            <img src="{{ first_image }}" class="cart-item-image" alt="{{ item.Name }}"
+                                 onerror="this.src='{{ url_for('static', filename='img/img_1.png') }}'">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='img/img_1.png') }}" class="cart-item-image" alt="{{ item.Name }}">
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <h6>{{ item.Name }}</h6>
+                        <p class="text-muted mb-1">Brand: {{ item.Brand }}</p>
+                        <p class="text-muted mb-0">Category: {{ item.Category or 'Unknown' }}</p>
+                    </div>
+                    <div class="col-md-2">
+                        <p class="mb-0"><strong>${{ "%.2f"|format(item.price) }}</strong></p>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="quantity-controls">
+                            <button type="button" class="quantity-btn" onclick="updateQuantity('{{ item.Name }}', {{ item.quantity - 1 }})">-</button>
+                            <input type="number" class="quantity-input" value="{{ item.quantity }}" min="1" max="99"
+                                   onchange="updateQuantity('{{ item.Name }}', this.value)" id="qty-{{ loop.index0 }}">
+                            <button type="button" class="quantity-btn" onclick="updateQuantity('{{ item.Name }}', {{ item.quantity + 1 }})">+</button>
+                        </div>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeFromCart('{{ item.Name }}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-12">
+                        <p class="text-right mb-0"><strong>Subtotal: ${{ "%.2f"|format(item.price * item.quantity) }}</strong></p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Cart Summary -->
+        <div class="col-lg-4">
+            <div class="cart-summary">
+                <h4>Order Summary</h4>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span>Total Items:</span>
+                    <span>{{ total_quantity }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Subtotal:</span>
+                    <span>${{ "%.2f"|format(total_amount) }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Shipping:</span>
+                    <span>Free</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Tax (5%):</span>
+                    <span>${{ "%.2f"|format(total_amount * 0.05) }}</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <strong>Total:</strong>
+                    <strong>${{ "%.2f"|format(total_amount * 1.05) }}</strong>
+                </div>
+                <hr>
+                <button class="btn btn-primary btn-block btn-lg">
+                    <i class="fas fa-credit-card"></i> Proceed to Checkout
+                </button>
+                <button class="btn btn-outline-secondary btn-block" onclick="window.location.href='products'">
+                    <i class="fas fa-arrow-left"></i> Continue Shopping
+                </button>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Empty Cart -->
+    <div class="empty-cart">
+        <i class="fas fa-shopping-cart fa-5x text-muted mb-3"></i>
+        <h3>Your cart is empty</h3>
+        <p class="text-muted">Looks like you haven't added any items to your cart yet.</p>
+        <a href="products" class="btn btn-primary btn-lg">
+            <i class="fas fa-shopping-bag"></i> Start Shopping
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- JavaScript -->
+<script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+<script>
+    // Update cart count
+    function updateCartCount() {
+        const cartCount = sessionStorage.getItem('cartCount') || '0';
+        document.getElementById('cart-count').textContent = cartCount;
+    }
+
+    // Update quantity
+    function updateQuantity(productName, newQuantity) {
+        newQuantity = parseInt(newQuantity);
+
+        if (newQuantity <= 0) {
+            removeFromCart(productName);
+            return;
+        }
+
+        fetch('/update_cart_quantity', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                product_name: productName,
+                quantity: newQuantity
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Reload page to update cart
+                location.reload();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating cart');
+        });
+    }
+
+    // Remove from cart
+    function removeFromCart(productName) {
+        if (confirm('Are you sure you want to remove this item from your cart?')) {
+            fetch('/remove_from_cart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    product_name: productName
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Reload page to update cart
+                    location.reload();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error removing item from cart');
+            });
+        }
+    }
+
+    // Update cart count on page load
+    updateCartCount();
+</script>
+
+</body>
+</html>

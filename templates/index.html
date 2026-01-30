@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecommerce Recommendation System</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .container {
+            margin-top: 30px;
+        }
+        .nav-link:hover {
+            color: orange !important;
+        }
+        .nav-link.btn {
+            border-radius: 5px;
+        }
+        .modal-content {
+            background-color: #fff;
+            color: #000;
+        }
+        .modal-content.dark {
+            background-color: #000;
+            color: #fff;
+        }
+        .section-title {
+            margin: 40px 0 20px 0;
+            font-weight: bold;
+            color: #333;
+        }
+        .product-card {
+            height: 100%;
+            transition: transform 0.2s;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .product-image {
+            height: 200px;
+            object-fit: cover;
+        }
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 0;
+            margin-bottom: 40px;
+        }
+        .recommendation-section {
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0;
+        }
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            margin: 0 10px;
+        }
+        .quantity-input {
+            width: 60px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i> {{ message }}
+                <button type="button" class="close" data-dismiss="alert">
+                    <span>&times;</span>
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<!-- Include Navbar -->
+{% include 'navbar.html' %}
+
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4">Welcome to Our Store!</h1>
+        <p class="lead">Discover amazing products tailored just for you</p>
+        <a href="products" class="btn btn-light btn-lg">
+            <i class="fas fa-shopping-bag"></i> Shop Now
+        </a>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Trending Products Section -->
+    <div class="recommendation-section">
+        <h2 class="section-title">
+            <i class="fas fa-fire text-danger"></i> Trending Products
+        </h2>
+        <div class="row">
+            {% for product in trending_products.itertuples() %}
+            {% set unique_id = 'trending_' ~ loop.index0 %}
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <div class="card product-card">
+                    {% if product.ImageURL %}
+                        {% set first_image = product.ImageURL.split('|')[0].strip() %}
+                        <img src="{{ first_image }}" class="card-img-top product-image" alt="{{ product.Name }}"
+                             onerror="this.src='{{ url_for('static', filename='img/img_1.png') }}'">
+                    {% else %}
+                        <img src="{{ random_product_image_urls[loop.index0] }}" class="card-img-top product-image" alt="{{ product.Name }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ truncate(product.Name, 40) }}</h6>
+                        <p class="card-text">
+                            <small><strong>Brand:</strong> {{ product.Brand }}</small><br>
+                            <small><strong>Rating:</strong>
+                                {% for i in range(5) %}
+                                    {% if i < product.Rating %}
+                                        <i class="fas fa-star text-warning"></i>
+                                    {% else %}
+                                        <i class="far fa-star text-warning"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                ({{ product.ReviewCount }})
+                            </small><br>
+                            <strong class="text-primary h5">${{ random_price }}</strong>
+                        </p>
+                        <button type="button" class="btn btn-primary btn-sm btn-block"
+                                onclick="openProductModal('{{ unique_id }}')"
+                                data-toggle="modal" data-target="#productModal{{ unique_id }}">
+                            <i class="fas fa-eye"></i> View Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Detail Modal for Trending Products -->
+            <div class="modal fade" id="productModal{{ unique_id }}" tabindex="-1" role="dialog">
+                <div class="modal-dialog modal-lg" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">{{ product.Name }}</h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {% if product.ImageURL %}
+                                        {% set first_image = product.ImageURL.split('|')[0].strip() %}
+                                        <img src="{{ first_image }}" class="img-fluid" alt="{{ product.Name }}"
+                                             onerror="this.src='{{ url_for('static', filename='img/img_1.png') }}'">
+                                    {% else %}
+                                        <img src="{{ random_product_image_urls[loop.index0] }}" class="img-fluid" alt="{{ product.Name }}">
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>{{ product.Name }}</h5>
+                                    <p><strong>Brand:</strong> {{ product.Brand }}</p>
+                                    <p><strong>Review Count:</strong> {{ product.ReviewCount }}</p>
+                                    <p><strong>Rating:</strong>
+                                        {% for i in range(5) %}
+                                            {% if i < product.Rating %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                        {{ product.Rating }}/5
+                                    </p>
+                                    <p><strong>Price:</strong> <span class="text-primary h4">${{ random_price }}</span></p>
+                                    <p><strong>Description:</strong> Trending product with high ratings and reviews.</p>
+
+                                    <!-- Quantity Controls -->
+                                    <div class="quantity-controls">
+                                        <button type="button" class="quantity-btn" onclick="changeQuantity('{{ unique_id }}', -1)">-</button>
+                                        <input type="number" id="quantity_{{ unique_id }}" class="quantity-input" value="1" min="1" max="99">
+                                        <button type="button" class="quantity-btn" onclick="changeQuantity('{{ unique_id }}', 1)">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-primary"
+                                    data-product-name="{{ product.Name|e }}"
+                                    data-product-brand="{{ product.Brand|e }}"
+                                    data-product-category="Trending"
+                                    data-product-rating="{{ product.Rating }}"
+                                    data-product-reviewcount="{{ product.ReviewCount }}"
+                                    data-product-imageurl="{{ product.ImageURL|e }}"
+                                    data-product-description="Trending product with high ratings and reviews."
+                                    data-product-price="{{ random_price }}"
+                                    onclick="addToCartSafe('{{ unique_id }}', this)">
+                                <i class="fas fa-cart-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Personalized Recommendations Section -->
+    {% if session.username and content_based_recommendations is not none and not content_based_recommendations.empty %}
+    <div class="recommendation-section">
+        <h2 class="section-title">
+            <i class="fas fa-heart text-danger"></i> Recommended For You
+        </h2>
+        <p class="text-muted">Based on your preferences and browsing history</p>
+        <div class="row">
+            {% for product in content_based_recommendations.itertuples() %}
+            {% set unique_id = 'recommended_' ~ loop.index0 %}
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <div class="card product-card">
+                    {% if product.ImageURL %}
+                        {% set first_image = product.ImageURL.split('|')[0].strip() %}
+                        <img src="{{ first_image }}" class="card-img-top product-image" alt="{{ product.Name }}"
+                             onerror="this.src='{{ url_for('static', filename='img/img_1.png') }}'">
+                    {% else %}
+                        <img src="{{ url_for('static', filename='img/img_1.png') }}" class="card-img-top product-image" alt="{{ product.Name }}">
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ truncate(product.Name, 40) }}</h6>
+                        <p class="card-text">
+                            <small><strong>Brand:</strong> {{ product.Brand }}</small><br>
+                            <small><strong>Rating:</strong>
+                                {% for i in range(5) %}
+                                    {% if i < product.Rating %}
+                                        <i class="fas fa-star text-warning"></i>
+                                    {% else %}
+                                        <i class="far fa-star text-warning"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                ({{ product.ReviewCount }})
+                            </small><br>
+                            <strong class="text-primary h5">${{ random_price }}</strong>
+                        </p>
+                        <button type="button" class="btn btn-success btn-sm btn-block"
+                                onclick="openProductModal('{{ unique_id }}')"
+                                data-toggle="modal" data-target="#productModal{{ unique_id }}">
+                            <i class="fas fa-heart"></i> View Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Detail Modal for Recommended Products -->
+            <div class="modal fade" id="productModal{{ unique_id }}" tabindex="-1" role="dialog">
+                <div class="modal-dialog modal-lg" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">{{ product.Name }}</h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {% if product.ImageURL %}
+                                        {% set first_image = product.ImageURL.split('|')[0].strip() %}
+                                        <img src="{{ first_image }}" class="img-fluid" alt="{{ product.Name }}"
+                                             onerror="this.src='{{ url_for('static', filename='img/img_1.png') }}'">
+                                    {% else %}
+                                        <img src="{{ url_for('static', filename='img/img_1.png') }}" class="img-fluid" alt="{{ product.Name }}">
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>{{ product.Name }}</h5>
+                                    <p><strong>Brand:</strong> {{ product.Brand }}</p>
+                                    <p><strong>Review Count:</strong> {{ product.ReviewCount }}</p>
+                                    <p><strong>Rating:</strong>
+                                        {% for i in range(5) %}
+                                            {% if i < product.Rating %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                        {{ product.Rating }}/5
+                                    </p>
+                                    <p><strong>Price:</strong> <span class="text-primary h4">${{ random_price }}</span></p>
+                                    <p><strong>Description:</strong> Recommended based on your preferences and browsing history.</p>
+
+                                    <!-- Quantity Controls -->
+                                    <div class="quantity-controls">
+                                        <button type="button" class="quantity-btn" style="background-color: #28a745;" onclick="changeQuantity('{{ unique_id }}', -1)">-</button>
+                                        <input type="number" id="quantity_{{ unique_id }}" class="quantity-input" value="1" min="1" max="99">
+                                        <button type="button" class="quantity-btn" style="background-color: #28a745;" onclick="changeQuantity('{{ unique_id }}', 1)">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-success"
+                                    data-product-name="{{ product.Name|e }}"
+                                    data-product-brand="{{ product.Brand|e }}"
+                                    data-product-category="Recommended"
+                                    data-product-rating="{{ product.Rating }}"
+                                    data-product-reviewcount="{{ product.ReviewCount }}"
+                                    data-product-imageurl="{{ product.ImageURL|e }}"
+                                    data-product-description="Recommended based on your preferences and browsing history."
+                                    data-product-price="{{ random_price }}"
+                                    onclick="addToCartSafe('{{ unique_id }}', this)">
+                                <i class="fas fa-heart"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Categories Section -->
+    <div class="recommendation-section">
+        <h2 class="section-title">
+            <i class="fas fa-th-large text-info"></i> Shop by Categories
+        </h2>
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="card text-center category-card">
+                    <div class="card-body">
+                        <i class="fas fa-paint-brush fa-3x text-primary mb-3"></i>
+                        <h5>Beauty</h5>
+                        <a href="products" class="btn btn-outline-primary">Browse</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center category-card">
+                    <div class="card-body">
+                        <i class="fas fa-tshirt fa-3x text-success mb-3"></i>
+                        <h5>Fashion</h5>
+                        <a href="products" class="btn btn-outline-success">Browse</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center category-card">
+                    <div class="card-body">
+                        <i class="fas fa-home fa-3x text-warning mb-3"></i>
+                        <h5>Home & Garden</h5>
+                        <a href="products" class="btn btn-outline-warning">Browse</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center category-card">
+                    <div class="card-body">
+                        <i class="fas fa-laptop fa-3x text-info mb-3"></i>
+                        <h5>Electronics</h5>
+                        <a href="products" class="btn btn-outline-info">Browse</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript -->
+<script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+<script>
+    // Update cart count on page load
+    function updateCartCount() {
+        fetch('/get_cart_count')
+            .then(response => response.json())
+            .then(data => {
+                if (document.getElementById('cart-count')) {
+                    document.getElementById('cart-count').textContent = data.cart_count;
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching cart count:', error);
+                if (document.getElementById('cart-count')) {
+                    document.getElementById('cart-count').textContent = '0';
+                }
+            });
+    }
+
+    // Change quantity
+    function changeQuantity(modalId, change) {
+        const quantityInput = document.getElementById('quantity_' + modalId);
+        let currentValue = parseInt(quantityInput.value);
+        let newValue = currentValue + change;
+
+        if (newValue >= 1 && newValue <= 99) {
+            quantityInput.value = newValue;
+        }
+    }
+
+    // Add to cart function with login check
+    function addToCartSafe(modalId, buttonElement) {
+        {% if not session.username %}
+            alert('Please sign in to add products to cart!');
+            $('#signinModal').modal('show');
+            return;
+        {% endif %}
+
+        const quantity = parseInt(document.getElementById('quantity_' + modalId).value);
+
+        // Get product data from button's data attributes
+        const productData = {
+            Name: buttonElement.getAttribute('data-product-name'),
+            Brand: buttonElement.getAttribute('data-product-brand'),
+            Category: buttonElement.getAttribute('data-product-category'),
+            Rating: parseFloat(buttonElement.getAttribute('data-product-rating')) || 0,
+            ReviewCount: parseInt(buttonElement.getAttribute('data-product-reviewcount')) || 0,
+            ImageURL: buttonElement.getAttribute('data-product-imageurl'),
+            Description: buttonElement.getAttribute('data-product-description'),
+            price: parseFloat(buttonElement.getAttribute('data-product-price')) || 0
+        };
+
+        console.log('Adding to cart from home page:', productData, 'Quantity:', quantity);
+
+        // Show loading state
+        const originalText = buttonElement.innerHTML;
+        buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+        buttonElement.disabled = true;
+
+        fetch('/add_to_cart', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                product: productData,
+                quantity: quantity
+            })
+        })
+        .then(response => {
+            console.log('Response status:', response.status);
+            return response.json();
+        })
+        .then(data => {
+            console.log('Server response:', data);
+            if (data.success) {
+                // Show success message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    <i class="fas fa-check-circle"></i> ${data.message}
+                    <button type="button" class="close" data-dismiss="alert">
+                        <span>&times;</span>
+                    </button>
+                `;
+                document.body.insertBefore(alertDiv, document.body.firstChild);
+
+                // Auto dismiss after 3 seconds
+                setTimeout(() => {
+                    alertDiv.remove();
+                }, 3000);
+
+                // Update cart count immediately
+                updateCartCount();
+                // Close modal
+                $('#productModal' + modalId).modal('hide');
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Fetch error:', error);
+            alert('Network error: ' + error.message);
+        })
+        .finally(() => {
+            // Reset button state
+            buttonElement.innerHTML = originalText;
+            buttonElement.disabled = false;
+        });
+    }
+
+    // Open product modal and track view
+    function openProductModal(modalId) {
+        // Reset quantity to 1 when opening modal
+        document.getElementById('quantity_' + modalId).value = 1;
+
+        // Track product view for recommendations
+        const modalElement = document.getElementById('productModal' + modalId);
+        const productName = modalElement.querySelector('.modal-title').textContent;
+
+        // Track the view
+        fetch('/track_view', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                product_name: productName
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Product view tracked from home page:', productName);
+        })
+        .catch(error => {
+            console.error('Error tracking view:', error);
+        });
+    }
+
+    // Call updateCartCount on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        updateCartCount();
+    });
+</script>
+
+</body>
+</html>
